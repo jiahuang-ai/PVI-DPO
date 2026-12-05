@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVI-DPO · Perceptual Video Inpainting (AAAI 2027)</title>
+<meta name="description" content="PVI-DPO restores missing regions of videos with sharp, seamless and temporally stable detail. Code, weights and a web app for background restoration, object removal and overlay removal.">
+<meta property="og:title" content="PVI-DPO · Perceptual Video Inpainting (AAAI 2027)">
+<meta property="og:description" content="Video inpainting post-trained with region-aware, winner-safe direct preference optimization. Code, weights and web app.">
+<meta property="og:image" content="https://jiahuang-ai.github.io/PVI-DPO/media/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C6CFF'/%3E%3Cstop offset='1' stop-color='%233DD6F5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 46V18h15a10 10 0 0 1 0 20H26' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#090c13; --ink2:#0d111b; --panel:#111726; --panel2:#151c2e; --line:#1f2840; --line2:#2a3552;
+  --text:#e9edf5; --muted:#99a3b8; --faint:#6b7590;
+  --violet:#7c6cff; --cyan:#3dd6f5; --coral:#ff5c7a; --mint:#5ef0b0;
+  --grad:linear-gradient(100deg,var(--violet),var(--cyan));
+  --r:18px; --maxw:1180px;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --display:'Space Grotesk','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.65 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(124,108,255,.45)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* background glows */
+.glow{position:absolute;inset:0 0 auto 0;height:980px;pointer-events:none;z-index:0;overflow:hidden}
+.glow i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.glow i:nth-child(1){width:620px;height:620px;left:-160px;top:-240px;background:radial-gradient(circle,#4b3df0 0,transparent 70%)}
+.glow i:nth-child(2){width:560px;height:560px;right:-160px;top:-120px;background:radial-gradient(circle,#0fa3c8 0,transparent 70%);opacity:.45}
+.glow i:nth-child(3){width:420px;height:420px;left:40%;top:380px;background:radial-gradient(circle,#ff5c7a 0,transparent 70%);opacity:.14}
+.grid-bg{position:absolute;inset:0 0 auto 0;height:900px;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse 70% 60% at 50% 20%,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 20%,#000 30%,transparent 75%)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);background:rgba(9,12,19,.72);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font:700 18px var(--display);letter-spacing:.2px}
+.logo svg{width:28px;height:28px}
+nav .links{display:flex;gap:22px;font-size:14.5px;color:var(--muted)}
+nav .links a:hover{color:var(--text)}
+nav .cta{margin-left:auto;display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;font:600 14.5px var(--font);border:1px solid var(--line2);background:rgba(255,255,255,.03);transition:.18s;white-space:nowrap}
+.btn:hover{border-color:#3a4870;background:rgba(255,255,255,.07);transform:translateY(-1px)}
+.btn svg{width:17px;height:17px}
+.btn.primary{border:0;background:var(--grad);color:#0a0c14}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{height:34px;padding:0 12px;font-size:13.5px;border-radius:10px}
+
+/* hero */
+.hero{position:relative;z-index:1;padding:76px 0 34px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:99px;border:1px solid var(--line2);background:rgba(255,255,255,.03);font-size:13.5px;color:var(--muted)}
+.eyebrow b{padding:2px 9px;border-radius:99px;background:var(--grad);color:#0a0c14;font-weight:700;font-size:12px;letter-spacing:.3px}
+h1{font:700 clamp(54px,9vw,104px)/1 var(--display);letter-spacing:-2.5px;margin:22px 0 16px;background:linear-gradient(180deg,#fff 20%,#b9c0d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text}
+.tagline{font:500 clamp(19px,2.4vw,25px)/1.4 var(--display);color:#dfe4f1;max-width:820px;margin:0 auto}
+.paper{font-size:15px;color:var(--muted);max-width:760px;margin:14px auto 0}
+.authors{margin:26px auto 4px;font-size:16.5px;color:#d7dceb;max-width:900px}
+.authors span{white-space:nowrap;margin:0 7px}
+.authors sup,.affil sup{color:var(--cyan);font-size:11px;margin-left:1px}
+.affil{font-size:14px;color:var(--muted);max-width:900px;margin:0 auto}
+.affil span{white-space:nowrap;margin:0 8px}
+.hero .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:30px 0 44px}
+
+/* compare component */
+.cmp{position:relative;border-radius:var(--r);overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:0 30px 80px -30px rgba(0,0,0,.8);user-select:none;touch-action:pan-y;cursor:ew-resize;isolation:isolate}
+.cmp canvas{display:block;width:100%;height:auto}
+.cmp .bar{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(180deg,var(--violet),var(--cyan));box-shadow:0 0 18px rgba(61,214,245,.65),0 0 2px #fff;pointer-events:none}
+.cmp .knob{position:absolute;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#fff;box-shadow:0 6px 22px rgba(0,0,0,.45),0 0 0 5px rgba(124,108,255,.28);display:grid;place-items:center;pointer-events:none}
+.cmp .knob svg{width:20px;height:20px;color:#2a2350}
+.tag{position:absolute;top:12px;z-index:2;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;background:rgba(8,10,18,.72);backdrop-filter:blur(6px);font:600 12.5px var(--font);color:#f1f3f9;pointer-events:none;transition:opacity .25s}
+.tag i{width:8px;height:8px;border-radius:50%}
+.tag.l{left:12px}.tag.r{right:12px}
+.cmp.ovl .tag.r{top:auto;bottom:12px}  /* overlay clips: keep the top-right logo visible */
+.tag.l i{background:var(--coral)} .tag.l.gt i{background:#cfd5e2} .tag.r i{background:var(--grad)}
+.cmp .hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(8,10,18,.7);font-size:12.5px;color:#cdd3e1;pointer-events:none;transition:opacity .4s}
+.cmp.touched .hint{opacity:0}
+.cmp .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-size:13px}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:9px;font:600 13px var(--font);color:var(--muted);transition:.15s}
+.seg button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button:hover{color:var(--text)}
+.hero-cmp{max-width:1080px;margin:0 auto}
+.cap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:14px;text-align:left}
+
+/* sections */
+section.block{position:relative;z-index:1;padding:84px 0 10px}
+.kicker{font:600 13px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan)}
+h2{font:700 clamp(30px,4vw,44px)/1.12 var(--display);letter-spacing:-1px;margin:10px 0 14px}
+.lead{color:var(--muted);font-size:17.5px;max-width:780px;margin:0 0 34px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+.stat{padding:24px 24px 22px;border-radius:var(--r);background:linear-gradient(180deg,var(--panel),var(--ink2));border:1px solid var(--line)}
+.stat .num{font:700 40px/1 var(--display);letter-spacing:-1px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .what{font-weight:600;margin:12px 0 6px}
+.stat p{margin:0;color:var(--muted);font-size:14.5px}
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:26px}
+.card .meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
+.card .name{font:600 15px var(--font)}
+.card .name small{display:block;font-weight:400;color:var(--faint);font-size:13px;margin-top:2px}
+
+/* method */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;align-items:stretch;margin:10px 0 26px}
+.node{position:relative;padding:18px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);margin:0 14px}
+.node:not(:last-child)::after{content:'';position:absolute;right:-24px;top:50%;width:20px;height:2px;background:var(--line2)}
+.node:not(:last-child)::before{content:'';position:absolute;right:-25px;top:calc(50% - 4px);border:5px solid transparent;border-left-color:var(--line2)}
+.node.hl{background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad) border-box;border:1px solid transparent}
+.node .t{font:600 15px var(--display)}
+.node p{margin:6px 0 0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.node .ix{font:600 12px var(--mono);color:var(--faint)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{padding:24px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}
+.panel h3{font:600 19px var(--display);margin:0 0 8px}
+.panel p{margin:0;color:var(--muted);font-size:15px}
+
+/* table */
+.tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:880px;font-size:14px}
+th,td{padding:11px 12px;text-align:center;border-bottom:1px solid var(--line)}
+th{font:600 12.5px var(--font);color:var(--muted);background:var(--ink2)}
+thead tr:first-child th{font:600 13px var(--display);color:var(--text);letter-spacing:.3px}
+td:first-child,th:first-child{text-align:left;padding-left:18px}
+td.cat{color:var(--faint);font-size:12.5px}
+tbody tr:last-child td{border-bottom:0}
+tr.ours td{background:linear-gradient(90deg,rgba(124,108,255,.16),rgba(61,214,245,.10));font-weight:600}
+tr.ours td:nth-child(2){color:#fff}
+td b{color:var(--mint);font-weight:700}
+.sep{border-left:1px solid var(--line2)}
+.note{color:var(--faint);font-size:13.5px;margin-top:12px}
+.human{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;margin-top:18px}
+.ring{--p:49.6;width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--violet) 0,var(--cyan) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring div{width:104px;height:104px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:700 26px var(--display)}
+
+/* code */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.code{position:relative;border-radius:16px;background:#0b0f19;border:1px solid var(--line);overflow:hidden}
+.code pre{margin:0;padding:20px 22px;overflow-x:auto;font:14px/1.7 var(--mono);color:#d6dcec}
+.code .c{color:#6b7590}.code .k{color:#b9a8ff}.code .s{color:#7de3c5}.code .f{color:#7fd7ff}
+.copy{position:absolute;top:10px;right:10px}
+.pane{display:none}.pane.on{display:block}
+.req{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.chip{padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.chip b{color:var(--text);font-weight:600}
+
+/* footer */
+footer{margin-top:90px;border-top:1px solid var(--line);padding:36px 0 50px;color:var(--faint);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:var(--muted)} footer a:hover{color:var(--text)}
+
+@media (max-width:980px){
+  nav .links{display:none}
+  .stats,.gallery,.two{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr;gap:22px}
+  .node{margin:0}
+  .node:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-16px;width:2px;height:12px}
+  .node:not(:last-child)::before{right:auto;left:calc(50% - 4px);top:auto;bottom:-25px;border-left-color:transparent;border-top-color:var(--line2)}
+  .human{grid-template-columns:1fr;justify-items:center;text-align:center}
+}
+@media (max-width:560px){ nav .cta .btn span{display:none} .hero{padding-top:48px} }
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<div class="glow"><i></i><i></i><i></i></div>
+<div class="grid-bg"></div>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="PVI-DPO home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C6CFF"/><stop offset="1" stop-color="#3DD6F5"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)"/><path d="M18 46V18h15a10 10 0 0 1 0 20H26" stroke="#0a0c14" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      PVI-DPO
+    </a>
+    <div class="links">
+      <a href="#restoration">Restoration</a><a href="#removal">Object removal</a><a href="#overlays">Overlays</a>
+      <a href="#method">How it works</a><a href="#benchmarks">Benchmarks</a><a href="#start">Get started</a><a href="#cite">Cite</a>
+    </div>
+    <div class="cta">
+      <a class="btn sm" href="https://github.com/jiahuang-ai/PVI-DPO"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg><span>GitHub</span></a>
+      <a class="btn sm primary" href="https://huggingface.co/JiaHuang01/PVI-DPO"><span>🤗 Weights</span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow"><b>AAAI 2027</b> Code, weights and web app are open</div>
+    <h1>PVI<span>-</span>DPO</h1>
+    <p class="tagline">Restores what is missing from a video, with detail that stays sharp, seamless and steady over time.</p>
+    <p class="paper">Perceptual Video Inpainting via Informative-Safe Preference Mining and Region-Aware Direct Preference Optimization</p>
+    <p class="authors">
+      <span>Jia Huang<sup>1*</sup></span><span>Hongyou Zhou<sup>2*</sup></span><span>Qi Huang<sup>3</sup></span><span>Hongbin Liu</span><span>Zhengqi Sun<sup>4</sup></span><span>Lumin Xu<sup>†</sup></span>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>Columbia University</span><span><sup>2</sup>Technische Universität Berlin</span><span><sup>3</sup>University of Chicago</span><span><sup>4</sup>Peking University</span><br>
+      <span><sup>*</sup>Equal contribution</span><span><sup>†</sup>Corresponding author</span>
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="#start">Get started</a>
+      <a class="btn" href="https://github.com/jiahuang-ai/PVI-DPO"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>Code</a>
+      <a class="btn" href="https://huggingface.co/JiaHuang01/PVI-DPO">🤗 Model weights</a>
+      <a class="btn" href="#cite">BibTeX</a>
+    </div>
+    <div class="hero-cmp" id="hero-slot"></div>
+  </div>
+</header>
+
+<section class="block" id="highlights">
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="num">#1</div><div class="what">Perceptual quality</div><p>Lowest DINO-D, LPIPS-D and VFID of nine methods for background restoration on DAVIS and YouTube-VOS.</p></div>
+      <div class="stat"><div class="num">49.6%</div><div class="what">Preferred by people</div><p>Share of 450 five-way choices, made by 15 raters, that picked PVI-DPO as the best restoration (chance is 20%).</p></div>
+      <div class="stat"><div class="num">0</div><div class="what">Extra inference cost</div><p>Only the weights change. The architecture, speed and memory stay those of the diffusion backbone.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="restoration">
+  <div class="wrap">
+    <div class="kicker">01 · Background restoration</div>
+    <h2>Missing regions, restored</h2>
+    <p class="lead">The coral hatching marks pixels that the model never sees. Drag across a video to compare the input with the restored result, or switch to compare the result with the ground truth. All clips are DAVIS sequences (1080p input, shown at 960×540).</p>
+    <div class="gallery" id="g-restoration"></div>
+  </div>
+</section>
+
+<section class="block" id="removal">
+  <div class="wrap">
+    <div class="kicker">02 · Object removal</div>
+    <h2>Removes objects, zero-shot</h2>
+    <p class="lead">PVI-DPO is trained only for background restoration. Given an object mask, it also removes the object and continues the background behind it, without any training for this task.</p>
+    <div class="gallery" id="g-removal"></div>
+  </div>
+</section>
+
+<section class="block" id="overlays">
+  <div class="wrap">
+    <div class="kicker">03 · Overlays</div>
+    <h2>Timestamps and logos</h2>
+    <p class="lead">We burned a camera timestamp (bottom left) and a channel logo (top right) into DAVIS clips, so the original clip is the ground truth. Drag the divider across them. A fixed overlay needs a single mask image, used for every frame: paint it in the web app or pass a PNG to the command line.</p>
+    <div class="gallery" id="g-overlays"></div>
+  </div>
+</section>
+
+<section class="block" id="method">
+  <div class="wrap">
+    <div class="kicker">How it works</div>
+    <h2>Same pipeline, better-aligned weights</h2>
+    <p class="lead">At inference PVI-DPO is a standard two-stage video inpainter. What is new is how the diffusion model was post-trained.</p>
+    <div class="flow">
+      <div class="node"><div class="ix">01</div><div class="t">Video + mask</div><p>Any resolution, mask video or a single image.</p></div>
+      <div class="node"><div class="ix">02</div><div class="t">Propagation prior</div><p>Optical-flow propagation gives a first fill (ProPainter).</p></div>
+      <div class="node hl"><div class="ix">03</div><div class="t">PVI-DPO diffusion</div><p>A video diffusion model refines the fill in 6 steps over 22-frame windows.</p></div>
+      <div class="node"><div class="ix">04</div><div class="t">Composite</div><p>The fill is feathered into the frames at full resolution.</p></div>
+      <div class="node"><div class="ix">05</div><div class="t">Restored video</div><p>Original frame rate and audio.</p></div>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>Preference pairs without labels</h3><p>The clean video is the preferred sample. A model rollout of intermediate difficulty, composited so that the two differ only inside the mask, is the rejected one. No human annotation and no reward model are needed.</p></div>
+      <div class="panel"><h3>Region-aware, winner-safe DPO</h3><p>The objective weighs the error inside the mask, on its boundary and in the visible context separately, and keeps the preferred sample from getting worse while the gap to the rejected one grows.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="benchmarks">
+  <div class="wrap">
+    <div class="kicker">Benchmarks</div>
+    <h2>Best perceptual scores on two benchmarks</h2>
+    <p class="lead">Background restoration on 50 DAVIS and 507 YouTube-VOS videos, with the same frames, masks and resolution for every method (from the paper). Pixel-copying propagation methods keep the highest PSNR; PVI-DPO leads every perceptual and distributional metric.</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th rowspan="2"></th><th rowspan="2" style="text-align:left">Method</th><th colspan="5" class="sep">DAVIS</th><th colspan="5" class="sep">YouTube-VOS</th></tr>
+          <tr><th class="sep">SSIM ↑</th><th>PSNR ↑</th><th>DINO-D ↓</th><th>LPIPS-D ↓</th><th>VFID ↓</th><th class="sep">SSIM ↑</th><th>PSNR ↑</th><th>DINO-D ↓</th><th>LPIPS-D ↓</th><th>VFID ↓</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="cat">Propagation</td><td style="text-align:left">E2FGVI</td><td class="sep">0.9599</td><td>32.238</td><td>0.0366</td><td>0.0417</td><td>1.2014</td><td class="sep">0.9641</td><td>33.044</td><td>0.0397</td><td>0.0412</td><td>1.3232</td></tr>
+          <tr><td class="cat"></td><td style="text-align:left">FGT</td><td class="sep">0.9607</td><td>32.368</td><td>0.0399</td><td>0.0401</td><td>1.3783</td><td class="sep">0.9638</td><td>32.829</td><td>0.0439</td><td>0.0414</td><td>1.4300</td></tr>
+          <tr><td class="cat"></td><td style="text-align:left">ProPainter</td><td class="sep"><b>0.9664</b></td><td><b>35.221</b></td><td>0.0265</td><td>0.0496</td><td>0.9509</td><td class="sep"><b>0.9715</b></td><td><b>35.368</b></td><td>0.0366</td><td>0.0379</td><td>0.9693</td></tr>
+          <tr><td class="cat">Generative</td><td style="text-align:left">FloED</td><td class="sep">0.9356</td><td>28.239</td><td>0.0464</td><td>0.0536</td><td>1.5434</td><td class="sep">0.9414</td><td>28.242</td><td>0.0578</td><td>0.0603</td><td>1.6747</td></tr>
+          <tr><td class="cat"></td><td style="text-align:left">VACE</td><td class="sep">0.9431</td><td>28.437</td><td>0.0655</td><td>0.0563</td><td>1.8140</td><td class="sep">0.9466</td><td>27.628</td><td>0.0617</td><td>0.0610</td><td>1.7531</td></tr>
+          <tr><td class="cat"></td><td style="text-align:left">COCOCO</td><td class="sep">0.9437</td><td>28.837</td><td>0.0452</td><td>0.0467</td><td>2.0420</td><td class="sep">0.9491</td><td>28.453</td><td>0.0540</td><td>0.0523</td><td>1.8669</td></tr>
+          <tr><td class="cat"></td><td style="text-align:left">VideoPainter</td><td class="sep">0.9459</td><td>29.809</td><td>0.0507</td><td>0.0582</td><td>1.5732</td><td class="sep">0.9514</td><td>29.618</td><td>0.0562</td><td>0.0623</td><td>1.5518</td></tr>
+          <tr><td class="cat"></td><td style="text-align:left">DiffuEraser</td><td class="sep">0.9475</td><td>30.532</td><td>0.0380</td><td>0.0451</td><td>1.2945</td><td class="sep">0.9538</td><td>30.479</td><td>0.0422</td><td>0.0466</td><td>1.3256</td></tr>
+          <tr class="ours"><td class="cat">Ours</td><td style="text-align:left">PVI-DPO</td><td class="sep">0.9568</td><td>33.086</td><td><b>0.0193</b></td><td><b>0.0351</b></td><td><b>0.9417</b></td><td class="sep">0.9636</td><td>33.494</td><td><b>0.0261</b></td><td><b>0.0356</b></td><td><b>0.9462</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">DINO-D and LPIPS-D are feature distances to the ground truth (DINOv3 ViT-S/16+ and LPIPS); VFID compares video feature distributions. Best value per column in green.</p>
+    <div class="panel human">
+      <div class="ring"><div>49.6%</div></div>
+      <div><h3>Human study</h3><p>Fifteen external raters made 450 five-way choices on 60-frame clips from 30 random DAVIS videos, with the ground truth shown as reference and the methods in random order. They picked PVI-DPO as the best restoration in 49.6% of trials (95% CI 45.0–54.2%; chance 20%), more than twice as often as any other method.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="start">
+  <div class="wrap">
+    <div class="kicker">Get started</div>
+    <h2>Up and running in a few minutes</h2>
+    <p class="lead">Checkpoints download automatically on first use (about 5 GB). The output keeps the input resolution, frame rate and audio.</p>
+    <div class="tabs seg" role="tablist">
+      <button class="on" data-pane="p-install">Install</button><button data-pane="p-cli">Command line</button><button data-pane="p-py">Python</button><button data-pane="p-app">Web app</button>
+    </div>
+    <div class="code pane on" id="p-install"><button class="btn sm copy">Copy</button><pre><span class="k">git</span> clone https://github.com/jiahuang-ai/PVI-DPO.git <span class="k">&amp;&amp;</span> cd PVI-DPO
+<span class="k">conda</span> create -n pvi-dpo python=3.10 -y <span class="k">&amp;&amp;</span> conda activate pvi-dpo
+<span class="k">pip</span> install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+<span class="k">pip</span> install -e <span class="s">".[sam]"</span>     <span class="c"># inference, CLI and the web app with click-to-track</span></pre></div>
+    <div class="code pane" id="p-cli"><button class="btn sm copy">Copy</button><pre><span class="c"># restore the masked region of a video (mask: video, folder of PNGs, or one image)</span>
+<span class="k">pvi-dpo</span> -i examples/restore/video.mp4 -m examples/restore/mask.mp4 -o results/restore.mp4
+
+<span class="c"># remove a burned-in timestamp with a single mask image</span>
+<span class="k">pvi-dpo</span> -i examples/overlay/video.mp4 -m examples/overlay/mask.png -o results/overlay.mp4</pre></div>
+    <div class="code pane" id="p-py"><button class="btn sm copy">Copy</button><pre><span class="k">from</span> pvi_dpo <span class="k">import</span> PVIDPOPipeline
+
+pipe = PVIDPOPipeline.<span class="f">from_pretrained</span>()              <span class="c"># downloads checkpoints on first use</span>
+result = <span class="f">pipe</span>(<span class="s">"video.mp4"</span>, <span class="s">"mask.mp4"</span>)               <span class="c"># or lists of frames and masks</span>
+result.<span class="f">save</span>(<span class="s">"result.mp4"</span>)                            <span class="c"># keeps the original audio</span></pre></div>
+    <div class="code pane" id="p-app"><button class="btn sm copy">Copy</button><pre><span class="k">python</span> app.py          <span class="c"># http://localhost:7860 · add --share for a public link</span>
+<span class="c"># click an object to track it with SAM 2, paint a fixed region, or upload a mask</span></pre></div>
+    <div class="req">
+      <span class="chip"><b>GPU</b> 12 GB recommended, 8 GB at a smaller size</span>
+      <span class="chip"><b>Python</b> 3.9+</span>
+      <span class="chip"><b>Speed</b> same as the backbone</span>
+      <span class="chip"><b>License</b> Apache-2.0 (ProPainter prior: non-commercial)</span>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="cite">
+  <div class="wrap">
+    <div class="kicker">Citation</div>
+    <h2>BibTeX</h2>
+    <div class="code"><button class="btn sm copy">Copy</button><pre>@inproceedings{huang2027pvidpo,
+  title     = {{PVI-DPO}: Perceptual Video Inpainting via Informative-Safe Preference Mining
+               and Region-Aware Direct Preference Optimization},
+  author    = {Huang, Jia and Zhou, Hongyou and Huang, Qi and Liu, Hongbin and Sun, Zhengqi and Xu, Lumin},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}</pre></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 the PVI-DPO authors · Code and weights under Apache-2.0 · The ProPainter prior is under the NTU S-Lab License 1.0 (non-commercial)</div>
+    <div>Video: <a href="https://davischallenge.org/">DAVIS 2017</a> (CC BY 4.0) · <a href="https://github.com/jiahuang-ai/PVI-DPO">GitHub</a> · <a href="https://huggingface.co/JiaHuang01/PVI-DPO">Hugging Face</a></div>
+  </div>
+</footer>
+
+<script>
+const CLIPS = /*CLIPS*/{"hero": {"id": "tennis-remove", "rows": ["input", "result"], "title": "tennis", "sub": "Zero-shot removal of the player and the player’s shoe shadows", "mode": "object"}, "restoration": [{"id": "boat-restore", "rows": ["input", "result", "gt"], "title": "boat", "sub": "Two regions drift over hills, houses and water", "mode": "hole"}, {"id": "tennis-restore", "rows": ["input", "result", "gt"], "title": "tennis", "sub": "Wall, shadows and court lines", "mode": "hole"}, {"id": "car-turn-restore", "rows": ["input", "result", "gt"], "title": "car-turn", "sub": "Forest edge and meadow", "mode": "hole"}], "removal": [{"id": "kite-walk-remove", "rows": ["input", "result"], "title": "kite-walk", "sub": "Person, kite board and shadow", "mode": "object"}, {"id": "paragliding-remove", "rows": ["input", "result"], "title": "paragliding", "sub": "Canopy, lines and pilot", "mode": "object"}], "overlays": [{"id": "paragliding-overlay", "rows": ["input", "result", "gt"], "title": "paragliding", "sub": "Timestamp bottom left, logo top right", "mode": "overlay"}, {"id": "boat-overlay", "rows": ["input", "result", "gt"], "title": "boat", "sub": "Timestamp bottom left, logo top right", "mode": "overlay"}, {"id": "kite-walk-overlay", "rows": ["input", "result", "gt"], "title": "kite-walk", "sub": "Timestamp bottom left, logo top right", "mode": "overlay"}]}/*END*/;
+
+const KNOB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>';
+
+function makeCompare(c, big){
+  // c: {id, rows:['input','result','gt'?], title, sub, mode:'hole'|'object'}
+  const card = document.createElement('div'); card.className = big ? '' : 'card';
+  const box = document.createElement('div'); box.className = 'cmp';
+  const canvas = document.createElement('canvas');
+  const bar = document.createElement('div'); bar.className = 'bar';
+  const knob = document.createElement('div'); knob.className = 'knob'; knob.innerHTML = KNOB;
+  const tl = document.createElement('div'); tl.className = 'tag l';
+  const tr = document.createElement('div'); tr.className = 'tag r'; tr.innerHTML = '<i></i>PVI-DPO';
+  const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'Drag to compare';
+  const load = document.createElement('div'); load.className = 'loading'; load.textContent = 'Loading video…';
+  box.append(canvas, bar, knob, tl, tr, hint, load);
+  if (c.mode === 'overlay') box.classList.add('ovl');
+  // Overlays sit at the frame edges (timestamp bottom left, logo top right), so the automatic sweep reaches the edges.
+  const amp = c.mode === 'overlay' ? 0.46 : 0.32;
+  card.append(box);
+  const hasGT = c.rows.length === 3;
+  const inputLabel = c.mode === 'object' ? 'Input · object mask' : (c.mode === 'overlay' ? 'Input · burned-in timestamp + logo' : 'Input · missing region');
+  let left = 0;                                  // row shown left of the divider: 0 input, 2 ground truth
+  const meta = document.createElement('div'); meta.className = 'meta';
+  meta.innerHTML = `<div class="name">${c.title}<small>${c.sub||''}</small></div>`;
+  if (hasGT){
+    const seg = document.createElement('div'); seg.className = 'seg';
+    seg.innerHTML = '<button class="on">Input ⇄ Result</button><button>Result ⇄ Ground truth</button>';
+    seg.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{ seg.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); left = k ? 2 : 0; setTags(); });
+    meta.append(seg);
+  }
+  if (big){ meta.className = 'cap'; }
+  card.append(meta);
+  function setTags(){
+    tl.innerHTML = '<i></i>' + (left === 2 ? 'Ground truth' : inputLabel);
+    tl.classList.toggle('gt', left === 2);
+  }
+  setTags();
+
+  const v = document.createElement('video');
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline','');
+  v.src = `media/${c.id}.mp4`;
+  const ctx = canvas.getContext('2d');
+  // Copy each video frame once into a buffer and draw both sides from it, so that the two sides of the
+  // divider always come from the same frame (two drawImage calls on a playing video can see different frames).
+  const buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  let W = 0, H = 0, x = 0.5, auto = true, t0 = performance.now(), visible = false;
+  v.addEventListener('loadedmetadata', () => {
+    W = v.videoWidth; H = v.videoHeight / c.rows.length;
+    canvas.width = W; canvas.height = H; buf.width = W; buf.height = v.videoHeight; load.remove();
+    if (visible) v.play().catch(()=>{});
+  });
+  function draw(now){
+    if (W && v.readyState >= 2){
+      bctx.drawImage(v, 0, 0);                                           // one frame, all rows
+      ctx.drawImage(buf, 0, H, W, H, 0, 0, W, H);                        // result everywhere
+      const px = Math.round(x * W);
+      if (px > 0) ctx.drawImage(buf, 0, left * H, px, H, 0, 0, px, H);   // left part: input or ground truth
+    }
+    if (auto){ x = 0.5 + amp * Math.sin((now - t0) / 1700); }
+    bar.style.left = (x * 100) + '%'; knob.style.left = (x * 100) + '%';
+    tl.style.opacity = x > 0.12 ? 1 : 0; tr.style.opacity = x < 0.88 ? 1 : 0;
+    if (visible) requestAnimationFrame(draw);
+  }
+  function setX(e){
+    const r = box.getBoundingClientRect();
+    x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  }
+  box.addEventListener('pointerdown', e => { auto = false; box.classList.add('touched'); box.setPointerCapture(e.pointerId); setX(e); });
+  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) { auto = false; box.classList.add('touched'); setX(e); } });
+  new IntersectionObserver(es => es.forEach(en => {
+    visible = en.isIntersecting;
+    if (visible){ if (W) v.play().catch(()=>{}); requestAnimationFrame(draw); } else { v.pause(); }
+  }), {rootMargin: '200px'}).observe(box);
+  return card;
+}
+
+if (CLIPS.hero) document.getElementById('hero-slot').append(makeCompare(CLIPS.hero, true));
+for (const k of ['restoration','removal','overlays']){
+  const g = document.getElementById('g-' + k);
+  (CLIPS[k] || []).forEach(c => g.append(makeCompare(c, false)));
+  if (!(CLIPS[k] || []).length) g.closest('section').style.display = 'none';
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.pane));
+});
+document.querySelectorAll('.copy').forEach(b => b.onclick = () => {
+  navigator.clipboard.writeText(b.parentElement.querySelector('pre').innerText).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1400); });
+});
+</script>
+</body>
+</html>
