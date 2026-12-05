@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pvi-dpo"
+version = "1.0.0"
+description = "PVI-DPO: perceptual video inpainting and object removal with region-aware preference optimization (AAAI 2027)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [
+  { name = "Jia Huang" },
+  { name = "Hongyou Zhou" },
+  { name = "Qi Huang" },
+  { name = "Hongbin Liu" },
+  { name = "Zhengqi Sun" },
+  { name = "Lumin Xu" },
+]
+keywords = ["video inpainting", "object removal", "diffusion", "video editing", "DPO"]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Video",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "torch>=2.1",
+  "torchvision>=0.16",
+  "diffusers>=0.29.2,<0.34",
+  "transformers>=4.37,<5",
+  "huggingface_hub>=0.23,<1.0",
+  "accelerate>=0.25",
+  "safetensors",
+  "einops",
+  "numpy",
+  "scipy",
+  "opencv-python-headless",
+  "pillow",
+  "tqdm",
+  "imageio-ffmpeg",
+]
+
+[project.optional-dependencies]
+app = ["gradio>=5.0,<6"]
+sam = ["gradio>=5.0,<6", "sam2>=1.1"]
+
+[project.scripts]
+pvi-dpo = "pvi_dpo.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jiahuang-ai/PVI-DPO"
+Weights = "https://huggingface.co/JiaHuang01/PVI-DPO"
+
+[tool.setuptools.packages.find]
+include = ["pvi_dpo*"]
+
+[tool.setuptools.package-data]
+"pvi_dpo.propainter" = ["LICENSE"]

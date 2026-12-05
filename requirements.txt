@@ -1,0 +1,15 @@
+# Same as `pip install -e .`; install PyTorch for your CUDA version first (https://pytorch.org).
+torch>=2.1
+torchvision>=0.16
+diffusers>=0.29.2,<0.34
+transformers>=4.37,<5
+huggingface_hub>=0.23,<1.0
+accelerate>=0.25
+safetensors
+einops
+numpy
+scipy
+opencv-python-headless
+pillow
+tqdm
+imageio-ffmpeg

@@ -1,0 +1,16 @@
+PVI-DPO
+Copyright 2026 The PVI-DPO Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE),
+except for the third-party components listed in THIRD_PARTY.md.
+
+pvi_dpo/models/ is derived from DiffuEraser (https://github.com/lixiaowen-xw/DiffuEraser),
+licensed under the Apache License, Version 2.0, which in turn builds on
+BrushNet (Apache-2.0), AnimateDiff (Apache-2.0) and Hugging Face Diffusers (Apache-2.0).
+
+pvi_dpo/propainter/ is derived from ProPainter (https://github.com/sczhou/ProPainter),
+Copyright 2023 S-Lab, licensed under the NTU S-Lab License 1.0 (non-commercial use only),
+see pvi_dpo/propainter/LICENSE. It includes RAFT (https://github.com/princeton-vl/RAFT,
+BSD 3-Clause). Changes to these files: import paths, and checkpoints are loaded with
+torch.load(..., weights_only=True). The other files under pvi_dpo/models/ and pvi_dpo/propainter/
+differ from their sources only in import paths.

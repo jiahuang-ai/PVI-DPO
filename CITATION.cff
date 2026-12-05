@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use PVI-DPO, please cite our paper."
+title: "PVI-DPO: Perceptual Video Inpainting via Informative-Safe Preference Mining and Region-Aware Direct Preference Optimization"
+authors:
+  - family-names: Huang
+    given-names: Jia
+  - family-names: Zhou
+    given-names: Hongyou
+  - family-names: Huang
+    given-names: Qi
+  - family-names: Liu
+    given-names: Hongbin
+  - family-names: Sun
+    given-names: Zhengqi
+  - family-names: Xu
+    given-names: Lumin
+license: Apache-2.0
+repository-code: "https://github.com/jiahuang-ai/PVI-DPO"
+preferred-citation:
+  type: conference-paper
+  title: "PVI-DPO: Perceptual Video Inpainting via Informative-Safe Preference Mining and Region-Aware Direct Preference Optimization"
+  authors:
+    - family-names: Huang
+      given-names: Jia
+    - family-names: Zhou
+      given-names: Hongyou
+    - family-names: Huang
+      given-names: Qi
+    - family-names: Liu
+      given-names: Hongbin
+    - family-names: Sun
+      given-names: Zhengqi
+    - family-names: Xu
+      given-names: Lumin
+  collection-title: "Proceedings of the AAAI Conference on Artificial Intelligence"
+  year: 2027
