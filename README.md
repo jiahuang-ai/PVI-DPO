@@ -14,8 +14,9 @@
 </p>
 
 <p align="center">
-  <b>Jia Huang</b><sup>1*</sup> · <b>Hongyou Zhou</b><sup>2*</sup> · <b>Qi Huang</b><sup>3</sup> · <b>Hongbin Liu</b> · <b>Zhengqi Sun</b><sup>4</sup> · <b>Lumin Xu</b><sup>†</sup><br>
-  <sup>1</sup>Columbia University · <sup>2</sup>Technische Universität Berlin · <sup>3</sup>University of Chicago · <sup>4</sup>Peking University<br>
+  <b>Jia Huang</b><sup>1*</sup> · <b>Hongyou Zhou</b><sup>2*</sup> · <b>Qi Huang</b><sup>3</sup> · <b>Hongbin Liu</b><sup>4</sup> · <b>Zhengqi Sun</b><sup>5</sup> · <b>Lumin Xu</b><sup>6†</sup><br>
+  <sup>1</sup>Columbia University · <sup>2</sup>Technische Universität Berlin · <sup>3</sup>University of Chicago<br>
+  <sup>4</sup>Xi'an Jiaotong-Liverpool University · <sup>5</sup>Peking University · <sup>6</sup>The Chinese University of Hong Kong<br>
   <sub><sup>*</sup>Equal contribution · <sup>†</sup>Corresponding author</sub>
 </p>
 
@@ -157,8 +158,12 @@ frames = result.frames                             # list of HxWx3 uint8 RGB arr
 ## 🖥 Web app
 
 ```bash
+pip install -e ".[sam]"   # once: web app + click-to-track (skip if already done in "Get started")
 python app.py            # http://localhost:7860   (add --share for a public link)
 ```
+
+The app runs on your own machine and uses your own GPU (see [Hardware](#-hardware)); videos are not sent to any server.
+Model weights are downloaded on the first start.
 
 <img src="assets/demo.jpg" width="100%" alt="Web app: click an object, track it, inpaint">
 
